@@ -20,6 +20,7 @@ import { AlertCircle, Wand2, ArrowRight, Search, Sparkles, Megaphone, ShieldAler
 import logoImage from './assets/images/sehr_altahmeel_logo_1789643095435.jpg';
 import hossamBadgeImage from './assets/images/hossam_developer_badge_1789645934593.jpg';
 import { clientFallbackSearch, clientFallbackExtract } from './utils/clientApi';
+import { getApiBaseUrl } from './utils/apiConfig';
 
 const STORAGE_KEY = 'youtube_spell_history_v1';
 const THEME_KEY = 'youtube_spell_theme_v1';
@@ -194,7 +195,7 @@ export default function App() {
     try {
       let data: any = null;
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(queryText)}`);
+        const res = await fetch(`${getApiBaseUrl()}/api/search?q=${encodeURIComponent(queryText)}`);
         const text = await res.text();
         data = JSON.parse(text);
         if (!res.ok) throw new Error(data.error || 'فشل البحث');
@@ -239,7 +240,7 @@ export default function App() {
     try {
       let data: any = null;
       try {
-        const response = await fetch('/api/extract', {
+        const response = await fetch(`${getApiBaseUrl()}/api/extract`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url: urlOrId }),

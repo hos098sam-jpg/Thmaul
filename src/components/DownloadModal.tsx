@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { VideoData, VideoFormat } from '../types';
+import { getApiBaseUrl } from '../utils/apiConfig';
 
 interface DownloadModalProps {
   isOpen: boolean;
@@ -187,7 +188,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
 
         // Call backend resolver
         const res = await fetch(
-          `/api/resolve-direct?videoId=${videoData.id}&format=${qualityKey}&title=${encodeURIComponent(videoData.title)}&ext=${fileExt}`,
+          `${getApiBaseUrl()}/api/resolve-direct?videoId=${videoData.id}&format=${qualityKey}&title=${encodeURIComponent(videoData.title)}&ext=${fileExt}`,
           { credentials: 'include' }
         );
 
