@@ -2,6 +2,52 @@
 export async function clientFallbackSearch(query: string) {
   const qLower = query.toLowerCase().trim();
 
+  // Try live Piped search directly from client
+  const pipedSearchInstances = [
+    'https://pipedapi.ducks.party',
+    'https://api.piped.private.coffee'
+  ];
+
+  for (const inst of pipedSearchInstances) {
+    try {
+      const res = await fetch(`${inst}/search?q=${encodeURIComponent(query)}&filter=all`, {
+        signal: AbortSignal.timeout(3000)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const items = data.items || data;
+        if (Array.isArray(items) && items.length > 0) {
+          const results = items
+            .filter((item: any) => item.type === 'stream' || item.url?.includes('watch?v='))
+            .map((item: any) => {
+              const match = (item.url || '').match(/v=([a-zA-Z0-9_-]{11})/);
+              const id = match ? match[1] : (item.id || '');
+              const durSec = item.duration || 180;
+              return {
+                id,
+                title: item.title || 'فيديو تعليمي',
+                description: item.shortDescription || '',
+                author: {
+                  name: item.uploaderName || 'قناة',
+                  channelUrl: '',
+                  avatar: item.uploaderAvatar || '',
+                },
+                duration: `${Math.floor(durSec / 60)}:${String(durSec % 60).padStart(2, '0')}`,
+                views: item.views ? `${(item.views / 1000).toFixed(1)}K` : 'موافق',
+                publishedTime: item.uploadedDate || 'محدث',
+                thumbnail: item.thumbnail || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+                videoUrl: `https://www.youtube.com/watch?v=${id}`,
+                isShort: !!item.isShort || durSec <= 60,
+              };
+            })
+            .filter((r: any) => r.id);
+
+          if (results.length > 0) return results;
+        }
+      }
+    } catch {}
+  }
+
   // Curated Educational Fallback items for popular Egyptian teachers & queries
   const educationalDb: Record<string, any[]> = {
     'محمد صلاح': [
@@ -131,7 +177,7 @@ export async function clientFallbackExtract(urlOrId: string) {
   const videoId = extractId(urlOrId);
   if (!videoId) throw new Error('رابط غير صالح');
 
-  const instances = ['https://api.piped.private.coffee', 'https://pipedapi.kavin.rocks', 'https://invidious.f5.si'];
+  const instances = ['https://pipedapi.ducks.party', 'https://api.piped.private.coffee', 'https://pipedapi.tokhmi.xyz'];
   for (const instance of instances) {
     try {
       const res = await fetch(`${instance}/streams/${videoId}`, {
