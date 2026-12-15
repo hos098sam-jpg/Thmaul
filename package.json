@@ -38,7 +38,9 @@
     "tailwindcss": "^4.1.14",
     "ts-node": "^10.9.2",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2",
-    "vite": "^6.2.3"
+    "typescript": "^7.0.2"
+  },
+  "overrides": {
+    "@babel/core": "7.29.16"
   }
 }

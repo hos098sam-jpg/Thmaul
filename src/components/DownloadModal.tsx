@@ -250,7 +250,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
 
         setTimeout(() => {
           if (!isMounted) return;
-          triggerDirectBrowserSave(rawUrl || resolvedUrl, fileName);
+          triggerDirectBrowserSave(resolvedUrl, fileName);
           setDownloadStarted(true);
         }, 150);
 
@@ -274,6 +274,17 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
 
   if (!isOpen || !format) return null;
 
+  const isDirectAttachmentCdn = Boolean(
+    rawStreamUrl && (rawStreamUrl.includes('savenow.to/') || rawStreamUrl.includes('lbserver.xyz/'))
+  );
+
+  const getPreferredDownloadUrl = () => {
+    if (isDirectAttachmentCdn && rawStreamUrl) {
+      return rawStreamUrl;
+    }
+    return directDownloadUrl || format?.downloadUrl || cachedBlobUrl || rawStreamUrl || '';
+  };
+
   const handleManualDownload = async () => {
     const isAudio = format.ext === 'mp3' || !format.hasVideo;
     const fileExt = isAudio ? 'mp3' : 'mp4';
@@ -282,22 +293,17 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
 
     setDownloadStarted(true);
 
-    const targetUrl = rawStreamUrl || directDownloadUrl || format.directUrl || format.downloadUrl || cachedBlobUrl;
+    const targetUrl = getPreferredDownloadUrl();
     if (targetUrl) {
-      try {
-        triggerDirectBrowserSave(targetUrl, fileName);
-      } catch {}
-      setTimeout(() => {
-        try {
-          window.open(targetUrl, '_blank');
-        } catch {}
-      }, 250);
+      triggerDirectBrowserSave(targetUrl, fileName);
     }
   };
 
   const handleCopyLink = () => {
-    if (!directDownloadUrl) return;
-    navigator.clipboard.writeText(directDownloadUrl);
+    const target = getPreferredDownloadUrl();
+    if (!target) return;
+    const fullUrl = target.startsWith('/') ? `${window.location.origin}${target}` : target;
+    navigator.clipboard.writeText(fullUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -449,20 +455,17 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
 
             {/* Open in New Tab & Download Button (Bulletproof for school tablets) */}
             <div className="pt-1">
-              <button
-                type="button"
+              <a
                 id="modal-open-newtab-btn"
-                onClick={() => {
-                  const targetUrl = rawStreamUrl || directDownloadUrl || format.directUrl || format.downloadUrl || cachedBlobUrl;
-                  if (targetUrl) {
-                    window.open(targetUrl, '_blank');
-                  }
-                }}
+                href={getPreferredDownloadUrl() || '#'}
+                target="_blank"
+                rel="noopener noreferrer"
+                download={`${videoData.title.replace(/[^\w\s\u0600-\u06FF]/gi, '_').trim() || 'video'}_${format.quality}.${isAudio ? 'mp3' : 'mp4'}`}
                 className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg transition duration-150 cursor-pointer"
               >
                 <ExternalLink className="w-4 h-4" />
                 <span>فتح في تبويب جديد والتحميل (حل مضمون لتابلت المدرسة)</span>
-              </button>
+              </a>
             </div>
 
             {/* Copy Link Option */}
