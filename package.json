@@ -39,8 +39,5 @@
     "ts-node": "^10.9.2",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"
-  },
-  "overrides": {
-    "@babel/core": "7.29.16"
   }
 }
