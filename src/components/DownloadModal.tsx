@@ -186,24 +186,64 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
         const fileExt = isAudio ? 'mp3' : 'mp4';
         const fileName = `${cleanTitle}_${format.quality}.${fileExt}`;
 
-        // Call backend resolver
-        const res = await fetch(
-          `${getApiBaseUrl()}/api/resolve-direct?videoId=${videoData.id}&format=${qualityKey}&title=${encodeURIComponent(videoData.title)}&ext=${fileExt}`,
-          { credentials: 'include' }
-        );
+        let resolvedUrl: string | null = null;
+        let rawUrl: string | null = format.directUrl || null;
+
+        try {
+          // Call backend / Cloudflare Pages Function resolver
+          const res = await fetch(
+            `${getApiBaseUrl()}/api/resolve-direct?videoId=${encodeURIComponent(videoData.id)}&format=${encodeURIComponent(qualityKey)}&title=${encodeURIComponent(videoData.title)}&ext=${encodeURIComponent(fileExt)}`,
+            { credentials: 'same-origin' }
+          );
+
+          if (!isMounted) return;
+
+          const contentType = (res.headers.get('content-type') || '').toLowerCase();
+          if (res.ok && contentType.includes('application/json')) {
+            const data = await res.json();
+            resolvedUrl = data.directUrl || data.downloadUrl || null;
+            rawUrl = data.rawUrl || rawUrl;
+          }
+        } catch (fetchErr) {
+          console.warn('Backend resolve-direct unavailable, trying fallback:', fetchErr);
+        }
 
         if (!isMounted) return;
 
-        if (!res.ok) {
-          throw new Error('تعذر توليد رابط التحميل، يرجى تجربة جودة أخرى');
+        // Fallback if /api/resolve-direct wasn't reachable (e.g. pure static upload without Pages Functions)
+        if (!resolvedUrl) {
+          if (rawUrl && rawUrl.startsWith('http')) {
+            resolvedUrl = rawUrl;
+          } else {
+            const pipedInstances = ['https://pipedapi.ducks.party', 'https://api.piped.private.coffee'];
+            for (const inst of pipedInstances) {
+              try {
+                const pRes = await fetch(`${inst}/streams/${videoData.id}`, {
+                  headers: { Accept: 'application/json' },
+                  signal: AbortSignal.timeout(4000),
+                });
+                if (pRes.ok) {
+                  const pData = await pRes.json();
+                  const candidate = isAudio
+                    ? (pData?.audioStreams || []).find((s: any) => s.url && s.url.startsWith('http'))
+                    : (pData?.videoStreams || []).find((s: any) => !s.videoOnly && s.format !== 'HLS' && s.url && s.url.startsWith('http'));
+                  if (candidate?.url) {
+                    rawUrl = candidate.url;
+                    resolvedUrl = candidate.url;
+                    break;
+                  }
+                }
+              } catch {}
+            }
+          }
         }
 
-        const data = await res.json();
-        const resolvedUrl = data.directUrl || data.downloadUrl;
-        const rawUrl: string | null = data.rawUrl || format.directUrl || null;
+        if (!resolvedUrl && format.downloadUrl) {
+          resolvedUrl = format.downloadUrl;
+        }
 
         if (!resolvedUrl) {
-          throw new Error('لم يتم استلام رابط تنزيل صالح');
+          throw new Error('لم يتم استلام رابط تنزيل صالح، يرجى المحاولة مرة أخرى أو اختيار جودة أخرى.');
         }
 
         clearInterval(progressInterval);

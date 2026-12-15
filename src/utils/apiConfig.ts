@@ -1,7 +1,5 @@
-// API Configuration for Hybrid Cloudflare Pages + Backend Server deployment
+// API Configuration - Always use same-origin /api endpoints
+// Works seamlessly on Node/Express, Cloudflare Pages Functions (/functions/api/*), and Vercel
 export function getApiBaseUrl(): string {
-  if (typeof window !== 'undefined' && (window.location.hostname.includes('pages.dev') || window.location.hostname.includes('netlify.app'))) {
-    return 'https://ais-pre-3shdpnkbumvwgb2e6bb5ff-514857695585.europe-west2.run.app';
-  }
   return '';
 }
